@@ -4,19 +4,22 @@ try {root.dataset.theme=localStorage.getItem('pro-guide-theme')||'light'}catch(e
 function setTheme(){ $('#theme').textContent=root.dataset.theme==='dark'?'Светлая тема':'Тёмная тема' }
 setTheme();
 $('#theme').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';setTheme();try{localStorage.setItem('pro-guide-theme',root.dataset.theme)}catch(e){}};
-$('#menu').onclick=()=>root.classList.toggle('showmenu');
+function menuTop(){root.style.setProperty('--navtop',Math.ceil($('.kb-header').getBoundingClientRect().bottom)+'px')}
+window.addEventListener('resize',menuTop);
+$('#menu').onclick=()=>{menuTop();root.classList.toggle('showmenu')};
 $('main').addEventListener('click',()=>root.classList.remove('showmenu'));
 all('#kb-sidebar button').forEach(b=>{let box=b.nextElementSibling;if(!box)return;
  b.onclick=()=>{let on=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',on);box.dataset.open=String(on);box.setAttribute('aria-hidden',!on)}});
 let current=$('#kb-sidebar a[aria-current=page]');if(current)current.scrollIntoView({block:'nearest'});
 const input=$('.kb-search input'),results=$('#results');
 function norm(s){return s.toLowerCase().replace(/ё/g,'е').trim()}
-function search(){let q=norm(input.value);results.replaceChildren();results.hidden=!q;if(!q)return;
-let words=q.split(/\s+/);let found=catalog.filter(a=>words.every(w=>norm(a[1]+' '+a[2]).includes(w))).sort((a,b)=>Number(norm(b[1]).includes(q))-Number(norm(a[1]).includes(q)));
+function search(){root.classList.remove('showmenu');let q=norm(input.value);results.replaceChildren();results.scrollTop=0;results.hidden=!q;if(!q)return;
+function score(a){let title=norm(a[1]);return 4*Number(title===q)+2*Number(title.includes(q))+Number(words.every(w=>title.includes(w)))}
+let words=q.split(/\s+/);let found=catalog.filter(a=>words.every(w=>norm(a[1]+' '+a[2]).includes(w))).sort((a,b)=>score(b)-score(a));
 for(let a of found){let el=document.createElement('a');el.href=a[0]+'.html';el.textContent=a[1];results.append(el)}
 if(!found.length)results.textContent='Ничего не найдено'}
 input.oninput=input.onfocus=search;
-input.onkeydown=e=>{if(e.key==='Enter'&&results.firstElementChild)results.firstElementChild.click()};
+input.onkeydown=e=>{if(e.key==='Enter'&&!results.hidden&&results.firstElementChild)results.firstElementChild.click()};
 document.addEventListener('click',e=>{if(!e.target.closest('.kb-search-wrap'))results.hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){root.classList.remove('showmenu');results.hidden=true}});
 const zoom=$('#zoom');
